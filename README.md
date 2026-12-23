@@ -26,7 +26,7 @@ In the desktop app: click + next to the prompt box, choose Plugins, then Add mar
 - `/midnight-float on` turns it back on
 - `/midnight-float` switches between the two
 
-The choice is remembered across sessions. The scene lights up when the theme turns on and fades to dark when it turns off.
+The choice is remembered across sessions. Colors and scene fade in and out when you switch. Text size and spacing stay as they are until the next session, so the conversation does not jump.
 
 ## Customize
 
@@ -41,7 +41,7 @@ Colors, text size, particle count, speed and opacity are all in `hooks/settings.
 | `glowOpacity`, `glowSeconds` | Strength and cycle length of the glows | 0.12, 20 |
 | `footGlow` | Strength of the glow behind the message box | 0.3 |
 | `panelOpacity`, `panelBlur` | How solid and how frosted the message box and panels are; a lower blur is lighter on the GPU | 0.5, 18 |
-| `introSeconds`, `outroSeconds` | Length of the on and off animations, 0 for none | 1.8, 1 |
+| `introSeconds`, `outroSeconds` | Length of the on and off animations, 0 for none | 1.2, 1.2 |
 | `BUDDY` | Show or move the pixel companion | shown |
 
 When the system asks for reduced motion, the background and the companion stay still.

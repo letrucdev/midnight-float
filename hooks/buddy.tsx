@@ -65,8 +65,6 @@ const Buddy: ClientModule<{ isWorking: boolean }, number> = ({ isWorking }, surf
     })
   }
 
-  // Steps aside while words are under it.
-  if (surface.beneath.some(shape => shape.kind === 'conversation')) return <Box width={6} height={3} />
   const lift = tick % 4 < 2 ? 0 : 0.12
 
   return (

@@ -1,88 +1,51 @@
-import type { Register, ThemeSetArgs } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
-import { makeColors } from './make-colors.js'
+import { lookAt, PLAIN, unpainted } from './look'
 import { LEAVING_SCENE, SCENE } from './scene'
-import { BUDDY, COLORS, MOTION, TYPE } from './settings'
+import { BUDDY, MOTION } from './settings'
 
 const NAME = 'midnight-float'
 const LEAVING = 'midnight-float-leaving'
+// Colors change in small steps, this far apart.
+const STEP_MS = 70
 
-// Text and buttons use the exact color given; the other shades are derived from it.
-const textAt = (stop: number, color: string) => ({ seed: color, stops: { [stop]: color }, fillShade: stop })
+const ease = (x: number) => x * x * (3 - 2 * x)
 
-const { theme, problems } = makeColors({
-  label: 'Midnight Float',
-  only: 'dark',
-  roles: {
-    accent: textAt(300, COLORS.accent),
-    pro: textAt(300, COLORS.accent2),
-    success: textAt(250, COLORS.success),
-    warning: textAt(300, COLORS.warning),
-    danger: textAt(250, COLORS.danger),
-  },
-  dark: {
-    gray: {
-      anchors: {
-        'surface-0': COLORS.page,
-        'surface-1': COLORS.raised,
-        'surface-2': COLORS.raised,
-        'surface-3': COLORS.raised,
-        'text-primary': COLORS.text,
-        'text-secondary': COLORS.textSoft,
-        'text-muted': COLORS.textSoft,
-      },
-    },
-  },
-})
+let isOn = false
+// Where the colors are, from the app's own at 0 to this theme's at 1.
+let progress = 0
+let pending: { cancel: () => void } | undefined
+let run = 0
 
-// Borders are a see-through layer of the lightest gray, so a cool white softens them.
-if (theme.inputs.dark !== undefined) theme.inputs.dark['gray-0'] = COLORS.edge
+// Moves the colors on or off from wherever they are, so a quick second press
+// turns back smoothly.
+async function change($: EngineInterface, isTurningOn: boolean) {
+  pending?.cancel()
+  const mine = ++run
+  const seconds = isTurningOn ? MOTION.introSeconds : MOTION.outroSeconds
+  const steps = Math.max(1, Math.round((seconds * 1000) / STEP_MS))
+  const scene = isTurningOn ? NAME : LEAVING
 
-const GLASS = { blur: MOTION.panelBlur, tint: COLORS.glass, opacity: MOTION.panelOpacity }
-
-const LOOK: ThemeSetArgs = {
-  colors: theme,
-  overrideColorScheme: 'dark',
-  // Frosted glass, so the glow at the foot shows softly through the message box.
-  backdrop: { scene: NAME, glass: GLASS },
-  style: {
-    Text: { fontFamily: [TYPE.font], fontSize: TYPE.size, lineHeight: TYPE.lineHeight },
-    Heading: { fontWeight: 'semibold' },
-    UserMessage: {
-      color: COLORS.text,
-      backgroundColor: COLORS.userBubble,
-      fill: { gradient: { angle: 135, stops: [COLORS.userBubble, COLORS.userBubbleEnd] } },
-      radius: [TYPE.bubbleRadius, TYPE.bubbleRadius, TYPE.bubbleTail, TYPE.bubbleRadius],
-      borderColor: COLORS.userBubbleLine,
-      borderWidth: 1,
-      paddingX: 16,
-      paddingY: 12,
-    },
-    // AssistantMessage has no rule, so Claude's messages have no background.
-    ToolUse: {
-      color: COLORS.textSoft,
-      backgroundColor: COLORS.raised,
-      borderColor: COLORS.line,
-      borderWidth: 1,
-      radius: 10,
-      paddingX: 12,
-      paddingY: 6,
-    },
-  },
+  const step = async () => {
+    if (mine !== run) return
+    progress = Math.min(1, Math.max(0, progress + (isTurningOn ? 1 : -1) / steps))
+    const isDone = progress === (isTurningOn ? 1 : 0)
+    await $.theme.set(isDone && !isTurningOn ? PLAIN : lookAt(ease(progress), scene))
+    if (!isDone && mine === run) pending = $.clock.after(STEP_MS, () => void step())
+  }
+  await step()
 }
 
 export const register: Register = on => {
-  let isOn = false
-  let leaving: { cancel: () => void } | undefined
-
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: NAME, description: 'Turn the Midnight Float theme on or off: on, off' })
-    const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
 
     if (unpainted !== undefined) $.ui.toast(unpainted)
     if ((await $.store.get('isOff')) !== true) {
       isOn = true
-      await $.theme.set(LOOK)
+      progress = 1
+      await $.theme.set(lookAt(1, NAME))
+      $.ui.invalidate('ui.render')
     }
 
     return next(e)
@@ -92,23 +55,11 @@ export const register: Register = on => {
     const asked = e.args.trim().toLowerCase()
     const isOff = asked === 'off' || (asked !== 'on' && (await $.store.get('isOff')) !== true)
     await $.store.set('isOff', isOff)
-    leaving?.cancel()
-    leaving = undefined
     isOn = !isOff
     $.ui.invalidate('ui.render')
 
-    if (isOff) {
-      if (MOTION.outroSeconds > 0) {
-        // The lights go out first, and the app's own look comes back after.
-        await $.theme.set({ ...LOOK, backdrop: { scene: LEAVING, glass: GLASS } })
-        leaving = $.clock.after(MOTION.outroSeconds * 1000, () => void $.theme.clear())
-      } else {
-        await $.theme.clear()
-      }
-
-      return { text: 'Midnight Float is off. Type /midnight-float on to turn it back on.' }
-    }
-    await $.theme.set(LOOK)
+    await change($, !isOff)
+    if (isOff) return { text: 'Midnight Float is off. Type /midnight-float on to turn it back on.' }
 
     return { text: 'Midnight Float is on. Type /midnight-float off to turn it off.' }
   })
@@ -122,15 +73,16 @@ export const register: Register = on => {
     return <Svg source={source} alt="Small lights drifting slowly over a black background" isInteractive />
   })
 
-  // Desktop only: the companion stands on the message box's top edge.
+  // Desktop only: a cell of no width takes no room, and the companion floats
+  // from it onto the message box's top edge.
   on('ui.render', { component: 'BesidePrompt' }, ($, e, next) => {
     if (e.surface !== 'desktop' || e.plugin !== NAME) return next(e)
-    if (!isOn || !BUDDY.isShown || e.props.floatRows < 3) return next(e)
+    if (!isOn || !BUDDY.isShown) return next(e)
     const { Box, Client } = $.ui.resolve(e)
 
     return (
       <Box width={0}>
-        <Box position="absolute" anchor="above" bottom={0} right={BUDDY.right}>
+        <Box position="absolute" anchor="above" bottom={0} right={BUDDY.right} width={6} height={3}>
           <Client key="buddy" module="./buddy.tsx" props={{ isWorking: e.props.isWorking }} width={6} height={3} />
         </Box>
       </Box>

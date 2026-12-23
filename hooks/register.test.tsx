@@ -1,4 +1,8 @@
+import type { ThemeMessageRule, ThemeSetArgs } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
+
+import { lookAt } from './look'
+import { checkColors } from './make-colors.js'
 
 const NAME = 'midnight-float'
 const backdrop = (plugin: string) =>
@@ -28,19 +32,14 @@ test("another mod's backdrop is left alone", async ($, on) => {
   await ui.unmount()
 })
 
-test('off and on set and clear the theme, and off is remembered', async ($, on) => {
+test('colors move in steps, words keep their place, and a quick second press turns back', async ($, on) => {
   mock.store(on)
   const clock = mock.clock(on)
-  const calls: string[] = []
-  on('theme.set', () => {
-    calls.push('set')
+  const looks: ThemeSetArgs[] = []
+  on('theme.set', (_, e) => {
+    looks.push(e)
 
     return { value: { isDrawn: true, requestId: 'backdrop' } }
-  })
-  on('theme.clear', () => {
-    calls.push('clear')
-
-    return { value: { isDrawn: false, reason: 'cleared' } }
   })
   const run = (args: string) =>
     $.command.run({
@@ -49,18 +48,34 @@ test('off and on set and clear the theme, and off is remembered', async ($, on) 
       origin: { kind: 'composer' },
       presentation: { isFullscreen: false, columns: 80 },
     })
+  const spacing = (look: ThemeSetArgs) => {
+    const bubble = look.style?.UserMessage as ThemeMessageRule
+    const tool = look.style?.ToolUse
+    return [look.style?.Text, bubble.paddingX, bubble.paddingY, bubble.borderWidth, tool?.paddingX, tool?.paddingY, tool?.borderWidth]
+  }
+  const settle = async () => {
+    for (let i = 0; i < 60; i++) await clock.advance(100)
+  }
 
-  expect((await run('off'))?.text).toContain('is off')
-  expect((await run(''))?.text).toContain('is on')
-  // Turned on again before the lights were out: the pending clear is dropped.
-  await clock.advance(5000)
-  expect(calls).toEqual(['set', 'set'])
-  await run('')
-  await clock.advance(5000)
-  expect(calls).toEqual(['set', 'set', 'set', 'clear'])
+  expect((await run('on'))?.text).toContain('is on')
+  await settle()
+  expect(looks.length).toBeGreaterThan(5)
+  expect(looks.at(-1)?.colors?.inputs.dark?.['gray-900']).toBe('#000000')
+  expect((await run(''))?.text).toContain('is off')
+  await settle()
+  const off = looks.at(-1)!
+  expect(off.colors).toBeUndefined()
+  expect(off.backdrop).toBeUndefined()
+  for (const look of looks) expect(spacing(look)).toEqual(spacing(off))
+
+  await run('on')
+  await clock.advance(200)
+  await run('off')
+  await settle()
+  expect(looks.at(-1)?.colors).toBeUndefined()
 })
 
-test('the companion shows while the theme is on, with room for it', async ($, on) => {
+test('the companion shows only while the theme is on', async ($, on) => {
   mock.store(on, { isOff: true })
   mock.clock(on)
   on('theme.set', () => ({ value: { isDrawn: true, requestId: 'backdrop' } }))
@@ -70,17 +85,29 @@ test('the companion shows while the theme is on, with room for it', async ($, on
     origin: { kind: 'composer' },
     presentation: { isFullscreen: false, columns: 80 },
   })
-  const beside = (floatRows: number) =>
-    ({
-      plugin: NAME,
-      surface: 'desktop',
-      component: 'BesidePrompt',
-      props: { maxColumns: 0, floatRows, floatColumns: 80, isWorking: true, view: {} },
-    }) as never
-  const ui = await $.ui.mount(beside(20))
+  const beside = {
+    plugin: NAME,
+    surface: 'desktop',
+    component: 'BesidePrompt',
+    props: { maxColumns: 0, floatRows: 20, floatColumns: 80, isWorking: true, view: {} },
+  } as never
+  const ui = await $.ui.mount(beside)
   expect(await ui.find({ key: 'buddy' })).toBeDefined()
   await ui.unmount()
-  const tight = await $.ui.mount(beside(1))
-  expect(await tight.find({ key: 'buddy' })).toBeUndefined()
-  await tight.unmount()
+  await $.command.run({
+    command: NAME,
+    args: 'off',
+    origin: { kind: 'composer' },
+    presentation: { isFullscreen: false, columns: 80 },
+  })
+  const off = await $.ui.mount(beside)
+  expect(await off.find({ key: 'buddy' })).toBeUndefined()
+  await off.unmount()
+})
+
+test('the app accepts the colors at every step of the change', async () => {
+  for (let i = 0; i <= 20; i++) {
+    const refused = checkColors(lookAt(i / 20, NAME).colors).filter(line => line.startsWith("Desktop won't paint"))
+    expect(refused).toEqual([])
+  }
 })

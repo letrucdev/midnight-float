@@ -54,8 +54,8 @@ function buildScene(isLeaving: boolean): string {
     seconds === 0
       ? ''
       : isLeaving
-        ? `.stage{animation:leave ${seconds}s ease-in forwards}`
-        : `.stage{animation:enter ${seconds}s ease-out}.ring{animation:ring ${seconds}s ease-out}`
+        ? `.stage{animation:leave ${seconds}s ease-in-out forwards}.ring{animation:gather ${seconds}s cubic-bezier(.45,0,.55,1)}`
+        : `.stage{animation:enter ${seconds}s ease-in-out}.ring{animation:ring ${(seconds * 1.5).toFixed(2)}s cubic-bezier(.22,1,.36,1)}`
   const foot = clamp(MOTION.footGlow, 0, 1)
   const rise = MOTION.speed > 0 ? '.rise{animation:rise 90s linear infinite}' : ''
   const drift =
@@ -69,9 +69,11 @@ function buildScene(isLeaving: boolean): string {
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMid slice">` +
-    `<style>${rise}${drift}${change}` +
+    // Layers of their own, so the change is moved and faded and not painted again.
+    `<style>.stage,.ring{will-change:opacity,transform}${rise}${drift}${change}` +
     '@keyframes enter{from{opacity:0}}' +
     '@keyframes leave{to{opacity:0}}' +
+    '@keyframes gather{0%{opacity:0;transform:scale(1)}25%{opacity:.8}85%{opacity:.8}to{opacity:0;transform:scale(.02)}}' +
     '@keyframes ring{from{opacity:.55;transform:scale(.05)}to{opacity:0;transform:scale(1)}}' +
     `@keyframes rise{to{transform:translateY(-${HEIGHT}px)}}` +
     '@keyframes blue{to{transform:translate(150px,90px)}}' +
@@ -85,7 +87,7 @@ function buildScene(isLeaving: boolean): string {
     '<pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1" fill="#FFFFFF"/></pattern>' +
     '<radialGradient id="f" gradientUnits="userSpaceOnUse" cx="800" cy="500" r="950"><stop offset="0.3" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="1"/></radialGradient>' +
     `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${WIDTH}" height="${HEIGHT}"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#f)"/></mask></defs>` +
-    `<rect width="${WIDTH}" height="${HEIGHT}" fill="${COLORS.page}"/><g class="stage">` +
+    `<g class="stage"><rect width="${WIDTH}" height="${HEIGHT}" fill="${COLORS.page}"/>` +
     `<rect width="${WIDTH}" height="${HEIGHT}" fill="url(#p)" mask="url(#m)" opacity="${clamp(MOTION.dotOpacity, 0, 1)}"/>` +
     '<circle class="blue" cx="330" cy="260" r="560" fill="url(#a)"/>' +
     '<circle class="violet" cx="1270" cy="760" r="560" fill="url(#b)"/>' +
