@@ -2,5 +2,5 @@
   "name": "midnight-float",
   "version": "0.1.0",
   "license": "MIT",
-  "description": "Giao diện tối tối giản cho tab Code, với hạt sáng trôi chậm và hai quầng sáng mờ"
+  "description": "A minimal dark theme for the Code tab, with slowly drifting lights and two soft glows"
 }

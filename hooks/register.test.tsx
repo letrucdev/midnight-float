@@ -49,8 +49,8 @@ test('off and on set and clear the theme, and off is remembered', async ($, on) 
       presentation: { isFullscreen: false, columns: 80 },
     })
 
-  expect((await run('off'))?.text).toContain('tắt')
-  expect((await run(''))?.text).toContain('bật')
+  expect((await run('off'))?.text).toContain('is off')
+  expect((await run(''))?.text).toContain('is on')
   await run('')
   expect(calls).toEqual(['clear', 'set', 'clear'])
 })

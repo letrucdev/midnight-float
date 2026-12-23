@@ -6,7 +6,7 @@ import { COLORS, MOTION, TYPE } from './settings'
 
 const NAME = 'midnight-float'
 
-// Chữ và nút dùng đúng mã màu đã chọn; các sắc độ còn lại suy ra từ đó.
+// Text and buttons use the exact color given; the other shades are derived from it.
 const textAt = (stop: number, color: string) => ({ seed: color, stops: { [stop]: color }, fillShade: stop })
 
 const { theme, problems } = makeColors({
@@ -37,7 +37,7 @@ const { theme, problems } = makeColors({
 const LOOK: ThemeSetArgs = {
   colors: theme,
   overrideColorScheme: 'dark',
-  // Không làm nhòe nền sau các khung: làm nhòe một cảnh đang chuyển động tốn GPU.
+  // No blur behind the panels: blurring a moving scene is costly for the GPU.
   backdrop: { scene: NAME, glass: { blur: 0, tint: COLORS.raised, opacity: MOTION.panelOpacity } },
   style: {
     Text: { fontFamily: [TYPE.font], fontSize: TYPE.size, lineHeight: TYPE.lineHeight },
@@ -49,7 +49,7 @@ const LOOK: ThemeSetArgs = {
       paddingX: 16,
       paddingY: 12,
     },
-    // AssistantMessage không có luật nào, nên tin nhắn của Claude không có nền.
+    // AssistantMessage has no rule, so Claude's messages have no background.
     ToolUse: {
       color: COLORS.textSoft,
       backgroundColor: COLORS.raised,
@@ -64,7 +64,7 @@ const LOOK: ThemeSetArgs = {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
-    await $.command.register({ name: NAME, description: 'Bật hoặc tắt giao diện Midnight Float: on, off' })
+    await $.command.register({ name: NAME, description: 'Turn the Midnight Float theme on or off: on, off' })
     const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
 
     if (unpainted !== undefined) $.ui.toast(unpainted)
@@ -81,11 +81,11 @@ export const register: Register = on => {
     if (isOff) {
       await $.theme.clear()
 
-      return { text: 'Đã tắt Midnight Float. Gõ /midnight-float on để bật lại.' }
+      return { text: 'Midnight Float is off. Type /midnight-float on to turn it back on.' }
     }
     await $.theme.set(LOOK)
 
-    return { text: 'Đã bật Midnight Float. Gõ /midnight-float off để tắt.' }
+    return { text: 'Midnight Float is on. Type /midnight-float off to turn it off.' }
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
@@ -93,6 +93,6 @@ export const register: Register = on => {
     if (e.props.plugin !== NAME || e.props.scene !== NAME) return next(e)
     const { Svg } = $.ui.resolve(e)
 
-    return <Svg source={SCENE} alt="Hạt sáng trôi chậm trên nền đen" isInteractive />
+    return <Svg source={SCENE} alt="Small lights drifting slowly over a black background" isInteractive />
   })
 }

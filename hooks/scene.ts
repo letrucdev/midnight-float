@@ -6,7 +6,7 @@ const LAYERS = 10
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
 
-// Cùng một dãy số mỗi lần, để các hạt không nhảy chỗ khi mod nạp lại.
+// The same numbers every time, so the lights keep their places when the mod reloads.
 function randomFrom(seed: number) {
   let state = seed
 
@@ -17,8 +17,8 @@ function randomFrom(seed: number) {
   }
 }
 
-// Hạt chia thành vài lớp, mỗi lớp là một chuyển động duy nhất. Mỗi hạt có một bản
-// sao thấp hơn đúng một chiều cao, nên vòng lặp nối liền không thấy điểm giật.
+// The lights are split into a few layers, each moved by one animation. Every light
+// has a copy exactly one height below it, so the loop has no visible seam.
 function particleLayers(): string {
   const random = randomFrom(20261)
   const tints = ['#FFFFFF', COLORS.accent, COLORS.accent2]
