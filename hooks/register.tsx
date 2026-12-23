@@ -45,7 +45,10 @@ const LOOK: ThemeSetArgs = {
     UserMessage: {
       color: COLORS.text,
       backgroundColor: COLORS.userBubble,
-      radius: TYPE.bubbleRadius,
+      fill: { gradient: { angle: 135, stops: [COLORS.userBubble, COLORS.userBubbleEnd] } },
+      radius: [TYPE.bubbleRadius, TYPE.bubbleRadius, TYPE.bubbleTail, TYPE.bubbleRadius],
+      borderColor: COLORS.userBubbleLine,
+      borderWidth: 1,
       paddingX: 16,
       paddingY: 12,
     },

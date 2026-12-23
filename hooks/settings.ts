@@ -11,14 +11,17 @@ export const COLORS = {
   success: '#4ADE80',
   warning: '#FBBF24',
   danger: '#F87171',
-  userBubble: '#171717', // your message bubble
+  userBubble: '#171717', // your message bubble, where its gradient starts
+  userBubbleEnd: '#141B2A', // where its gradient ends; same as userBubble for a flat color
+  userBubbleLine: '#262626', // its thin border
 } as const
 
 export const TYPE = {
   font: 'sans', // sans | serif | mono | code | cursive
   size: 15, // 11 to 28
   lineHeight: 25, // 12 to 48, no less than size
-  bubbleRadius: 14, // 0 to 64
+  bubbleRadius: 18, // 0 to 64
+  bubbleTail: 4, // the bottom right corner, 0 to 64
 } as const
 
 export const MOTION = {
