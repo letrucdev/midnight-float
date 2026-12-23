@@ -35,7 +35,7 @@ export const MOTION = {
   glowSeconds: 20, // one cycle of the glows, in seconds; 0 is still
   dotOpacity: 0.1, // opacity of the dot grid at the edges, 0 to 1
   footGlow: 0.3, // opacity of the glow behind the message box, 0 to 1
-  fadeSeconds: 1.2, // how long the scene takes to light up or go dark, 0 for at once
+  fadeSeconds: 1.8, // how long the scene takes to light up or go dark, 0 for at once
   panelOpacity: 0.5, // how solid the message box and other panels are, 0 to 1
   panelBlur: 18, // how soft the background looks through them, 0 to 64; 0 is lightest on the GPU
 } as const

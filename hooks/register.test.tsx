@@ -61,8 +61,8 @@ test('colors move in steps, words keep their place, and a quick second press tur
   expect((await run('on'))?.text).toContain('is on')
   await settle()
   expect(looks.length).toBeGreaterThan(5)
-  // One scene and one glass throughout: a new one would load again, and flash.
-  for (const look of looks.filter(one => one.backdrop !== undefined)) expect(look.backdrop).toEqual(looks[0]?.backdrop)
+  // One scene throughout: a new one would load again, and flash.
+  for (const look of looks.filter(one => one.backdrop !== undefined)) expect((look.backdrop as { scene: string }).scene).toBe(NAME)
   expect(looks.at(-1)?.colors?.inputs.dark?.['gray-900']).toBe('#000000')
   expect((await run(''))?.text).toContain('is off')
   await settle()
@@ -112,5 +112,33 @@ test('the app accepts the colors at every step of the change', async () => {
   for (let i = 0; i <= 20; i++) {
     const refused = checkColors(lookAt(i / 20).colors).filter(line => line.startsWith("Desktop won't paint"))
     expect(refused).toEqual([])
+  }
+})
+
+test('the words are veiled during a change and free after it', async ($, on) => {
+  mock.store(on, { isOff: true })
+  const clock = mock.clock(on)
+  on('theme.set', () => ({ value: { isDrawn: true, requestId: 'backdrop' } }))
+  const veils = async () => {
+    const ui = await $.ui.mount({
+      plugin: NAME,
+      surface: 'desktop',
+      component: 'BesidePrompt',
+      props: { maxColumns: 6, floatRows: 40, floatColumns: 120, isWorking: false, view: {} },
+    } as never)
+    const found = await ui.findAll({ type: 'Client' })
+    await ui.unmount()
+    return found.filter(one => String(one.key).startsWith('veil')).length
+  }
+  for (const args of ['on', 'off']) {
+    await $.command.run({
+      command: NAME,
+      args,
+      origin: { kind: 'composer' },
+      presentation: { isFullscreen: false, columns: 80 },
+    })
+    expect(await veils()).toBe(1)
+    for (let i = 0; i < 60; i++) await clock.advance(100)
+    expect(await veils()).toBe(0)
   }
 })

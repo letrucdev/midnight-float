@@ -87,10 +87,15 @@ export function lookAt(level: number): ThemeSetArgs {
     colors: { ...theme, inputs: { dark: inputs } },
     overrideColorScheme: 'dark',
     // Frosted glass, so the glow at the foot shows softly through the message box.
-    // The same at every level, so a change of colors never touches the scene.
+    // One scene at every level, since another would load again and flash. The glass turns
+    // solid on the way out, so nothing is left to change when the scene is taken away.
     backdrop: {
       scene: 'midnight-float',
-      glass: { blur: MOTION.panelBlur, tint: COLORS.glass, opacity: MOTION.panelOpacity },
+      glass: {
+        blur: MOTION.panelBlur,
+        tint: from(850, COLORS.glass),
+        opacity: 1 - (1 - MOTION.panelOpacity) * level,
+      },
     },
     style: {
       ...TEXT,

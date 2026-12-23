@@ -1,6 +1,6 @@
 {
   "name": "midnight-float",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "license": "MIT",
   "description": "A minimal dark theme for the Code tab, with slowly drifting lights and two soft glows"
 }

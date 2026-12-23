@@ -1,14 +1,16 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { lookAt, PLAIN, unpainted } from './look'
+import { paceAt } from './pace'
 import { SCENE } from './scene'
 import { BUDDY, MOTION } from './settings'
 
 const NAME = 'midnight-float'
 // Colors change in small steps, this far apart. The scene fades by itself.
-const STEP_MS = 150
-// The scene stays this much longer than its fade, so it is fully dark when it goes.
-const DARK_MS = 500
+const STEP_MS = 100
+// The scene keeps its own time and may end later than the colors, so it is taken away
+// this long after them, when it is dark. Sooner cuts off the ring on its way back.
+const REST_MS = 1600
 
 const ease = (x: number) => x * x * (3 - 2 * x)
 
@@ -17,22 +19,33 @@ let isOn = false
 let progress = 0
 let pending: { cancel: () => void } | undefined
 let run = 0
+// The change on its way, while the words are hidden and uncovered.
+let veil: { key: string; isTurningOn: boolean; from: number } | undefined
 
 // Moves the colors on or off from wherever they are, so a quick second press
 // turns back smoothly.
 async function change($: EngineInterface, isTurningOn: boolean) {
   pending?.cancel()
   const mine = ++run
+  veil = MOTION.fadeSeconds > 0 ? { key: `veil-${mine}`, isTurningOn, from: progress } : undefined
+  $.ui.invalidate('ui.render')
   const steps = Math.max(1, Math.round((MOTION.fadeSeconds * 1000) / STEP_MS))
 
   const step = async () => {
     if (mine !== run) return
-    progress = Math.min(1, Math.max(0, progress + (isTurningOn ? 1 : -1) / steps))
+    progress = Math.min(1, Math.max(0, progress + ((isTurningOn ? 1 : -1) * paceAt(progress, isTurningOn)) / steps))
     const isDone = progress === (isTurningOn ? 1 : 0)
     await $.theme.set(lookAt(ease(progress)))
     if (mine !== run) return
-    if (!isDone) pending = $.clock.after(STEP_MS, () => void step())
-    else if (!isTurningOn) pending = $.clock.after(DARK_MS, () => void $.theme.set(PLAIN))
+    if (!isDone) {
+      pending = $.clock.after(STEP_MS, () => void step())
+      return
+    }
+    pending = $.clock.after(REST_MS, () => {
+      veil = undefined
+      $.ui.invalidate('ui.render')
+      if (!isTurningOn) void $.theme.set(PLAIN)
+    })
   }
   await step()
 }
@@ -98,14 +111,35 @@ export const register: Register = on => {
   // from it onto the message box's top edge.
   on('ui.render', { component: 'BesidePrompt' }, ($, e, next) => {
     if (e.surface !== 'desktop' || e.plugin !== NAME) return next(e)
-    if (!isOn || !BUDDY.isShown) return next(e)
+    const isBuddyShown = isOn && BUDDY.isShown
+    if (!isBuddyShown && veil === undefined) return next(e)
     const { Box, Client } = $.ui.resolve(e)
 
     return (
       <Box width={0}>
-        <Box position="absolute" anchor="above" bottom={0} right={BUDDY.right} width={6} height={3}>
-          <Client key="buddy" module="./buddy.tsx" props={{ isWorking: e.props.isWorking }} width={6} height={3} />
-        </Box>
+        {veil !== undefined && (
+          <Box
+            position="absolute"
+            anchor="above"
+            bottom={0}
+            right={-e.props.maxColumns}
+            width={e.props.floatColumns}
+            height={e.props.floatRows}
+          >
+            <Client
+              key={veil.key}
+              module="./veil.tsx"
+              props={{ isTurningOn: veil.isTurningOn, from: veil.from, seconds: MOTION.fadeSeconds }}
+              width={e.props.floatColumns}
+              height={e.props.floatRows}
+            />
+          </Box>
+        )}
+        {isBuddyShown && (
+          <Box position="absolute" anchor="above" bottom={0} right={BUDDY.right} width={6} height={3}>
+            <Client key="buddy" module="./buddy.tsx" props={{ isWorking: e.props.isWorking }} width={6} height={3} />
+          </Box>
+        )}
       </Box>
     )
   })

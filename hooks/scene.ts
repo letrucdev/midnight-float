@@ -48,8 +48,9 @@ function particleLayers(): string {
 function buildScene(): string {
   const half = Math.max(0, MOTION.glowSeconds) / 2
   const glow = clamp(MOTION.glowOpacity, 0, 1)
-  // Unseen for a moment, so a shader can start before it. It shows alone where none plays.
-  const change = '.stage{animation:enter 1.2s ease-in-out 1.5s backwards}'
+  // Dark at rest: the app may draw it still for a moment before the shader starts, and lights
+  // there would show, go and come again. Where no shader plays it lights up after a wait.
+  const change = '.stage{opacity:0;animation:enter 1.6s cubic-bezier(.22,1,.36,1) 1.5s forwards}'
   const foot = clamp(MOTION.footGlow, 0, 1)
   const rise = MOTION.speed > 0 ? '.rise{animation:rise 90s linear infinite}' : ''
   const drift =
@@ -64,12 +65,12 @@ function buildScene(): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMid slice">` +
     `<style>${rise}${drift}${change}` +
-    '@keyframes enter{from{opacity:0}}' +
+    '@keyframes enter{to{opacity:1}}' +
     `@keyframes rise{to{transform:translateY(-${HEIGHT}px)}}` +
     '@keyframes blue{to{transform:translate(150px,90px)}}' +
     '@keyframes violet{to{transform:translate(-150px,-90px)}}' +
     '@keyframes foot{from{opacity:.7}to{opacity:1}}' +
-    '@media (prefers-reduced-motion:reduce){.rise,.blue,.violet,.foot,.stage{animation:none}}</style>' +
+    '@media (prefers-reduced-motion:reduce){.rise,.blue,.violet,.foot,.stage{animation:none}.stage{opacity:1}}</style>' +
     `<defs>${halo('a', COLORS.accent)}${halo('b', COLORS.accent2)}` +
     `<linearGradient id="h"><stop offset="0" stop-color="${COLORS.accent}"/><stop offset="1" stop-color="${COLORS.accent2}"/></linearGradient>` +
     `<radialGradient id="g"><stop offset="0" stop-color="#FFFFFF" stop-opacity="${foot}"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="${(foot * 0.35).toFixed(3)}"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>` +
