@@ -1,10 +1,11 @@
 import type { Register, ThemeSetArgs } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
-import { SCENE } from './scene'
-import { COLORS, MOTION, TYPE } from './settings'
+import { LEAVING_SCENE, SCENE } from './scene'
+import { BUDDY, COLORS, MOTION, TYPE } from './settings'
 
 const NAME = 'midnight-float'
+const LEAVING = 'midnight-float-leaving'
 
 // Text and buttons use the exact color given; the other shades are derived from it.
 const textAt = (stop: number, color: string) => ({ seed: color, stops: { [stop]: color }, fillShade: stop })
@@ -34,11 +35,16 @@ const { theme, problems } = makeColors({
   },
 })
 
+// Borders are a see-through layer of the lightest gray, so a cool white softens them.
+if (theme.inputs.dark !== undefined) theme.inputs.dark['gray-0'] = COLORS.edge
+
+const GLASS = { blur: MOTION.panelBlur, tint: COLORS.glass, opacity: MOTION.panelOpacity }
+
 const LOOK: ThemeSetArgs = {
   colors: theme,
   overrideColorScheme: 'dark',
-  // No blur behind the panels: blurring a moving scene is costly for the GPU.
-  backdrop: { scene: NAME, glass: { blur: 0, tint: COLORS.raised, opacity: MOTION.panelOpacity } },
+  // Frosted glass, so the glow at the foot shows softly through the message box.
+  backdrop: { scene: NAME, glass: GLASS },
   style: {
     Text: { fontFamily: [TYPE.font], fontSize: TYPE.size, lineHeight: TYPE.lineHeight },
     Heading: { fontWeight: 'semibold' },
@@ -66,12 +72,18 @@ const LOOK: ThemeSetArgs = {
 }
 
 export const register: Register = on => {
+  let isOn = false
+  let leaving: { cancel: () => void } | undefined
+
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: NAME, description: 'Turn the Midnight Float theme on or off: on, off' })
     const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
 
     if (unpainted !== undefined) $.ui.toast(unpainted)
-    if ((await $.store.get('isOff')) !== true) await $.theme.set(LOOK)
+    if ((await $.store.get('isOff')) !== true) {
+      isOn = true
+      await $.theme.set(LOOK)
+    }
 
     return next(e)
   })
@@ -80,9 +92,19 @@ export const register: Register = on => {
     const asked = e.args.trim().toLowerCase()
     const isOff = asked === 'off' || (asked !== 'on' && (await $.store.get('isOff')) !== true)
     await $.store.set('isOff', isOff)
+    leaving?.cancel()
+    leaving = undefined
+    isOn = !isOff
+    $.ui.invalidate('ui.render')
 
     if (isOff) {
-      await $.theme.clear()
+      if (MOTION.outroSeconds > 0) {
+        // The lights go out first, and the app's own look comes back after.
+        await $.theme.set({ ...LOOK, backdrop: { scene: LEAVING, glass: GLASS } })
+        leaving = $.clock.after(MOTION.outroSeconds * 1000, () => void $.theme.clear())
+      } else {
+        await $.theme.clear()
+      }
 
       return { text: 'Midnight Float is off. Type /midnight-float on to turn it back on.' }
     }
@@ -93,9 +115,25 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') return next(e)
-    if (e.props.plugin !== NAME || e.props.scene !== NAME) return next(e)
+    if (e.props.plugin !== NAME) return next(e)
     const { Svg } = $.ui.resolve(e)
+    const source = e.props.scene === LEAVING ? LEAVING_SCENE : SCENE
 
-    return <Svg source={SCENE} alt="Small lights drifting slowly over a black background" isInteractive />
+    return <Svg source={source} alt="Small lights drifting slowly over a black background" isInteractive />
+  })
+
+  // Desktop only: the companion stands on the message box's top edge.
+  on('ui.render', { component: 'BesidePrompt' }, ($, e, next) => {
+    if (e.surface !== 'desktop' || e.plugin !== NAME) return next(e)
+    if (!isOn || !BUDDY.isShown || e.props.floatRows < 3) return next(e)
+    const { Box, Client } = $.ui.resolve(e)
+
+    return (
+      <Box width={0}>
+        <Box position="absolute" anchor="above" bottom={0} right={BUDDY.right}>
+          <Client key="buddy" module="./buddy.tsx" props={{ isWorking: e.props.isWorking }} width={6} height={3} />
+        </Box>
+      </Box>
+    )
   })
 }

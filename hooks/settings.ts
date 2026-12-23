@@ -8,6 +8,8 @@ export const COLORS = {
   textSoft: '#A1A1A1', // secondary text
   accent: '#5B9DFF', // accent
   accent2: '#A78BFA', // second accent
+  edge: '#C8D2E6', // tints the message box border, other thin borders and primary buttons
+  glass: '#0B0D14', // tint of the message box and the other panels
   success: '#4ADE80',
   warning: '#FBBF24',
   danger: '#F87171',
@@ -31,5 +33,14 @@ export const MOTION = {
   glowOpacity: 0.12, // opacity of the glows, 0 to 1
   glowSeconds: 20, // one cycle of the glows, in seconds; 0 is still
   dotOpacity: 0.1, // opacity of the dot grid at the edges, 0 to 1
-  panelOpacity: 0.72, // how solid the panels over the background are, 0 to 1
+  footGlow: 0.3, // opacity of the glow behind the message box, 0 to 1
+  introSeconds: 1.8, // how long the scene takes to light up, 0 for at once
+  outroSeconds: 1, // how long it takes to go dark when turned off, 0 for at once
+  panelOpacity: 0.5, // how solid the message box and other panels are, 0 to 1
+  panelBlur: 18, // how soft the background looks through them, 0 to 64; 0 is lightest on the GPU
+} as const
+
+export const BUDDY = {
+  isShown: true, // the small pixel companion on the message box
+  right: 3, // its distance from the box's right edge, in characters
 } as const

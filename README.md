@@ -1,8 +1,8 @@
 # Midnight Float
 
-A minimal dark theme for the Code tab in Claude Desktop: a black background, about 50 small lights drifting slowly upward, two soft blue and violet glows, and a faint dot grid that fades toward the center so text stays easy to read.
+A minimal dark theme for the Code tab in Claude Desktop: a black background, about 50 small lights drifting slowly upward, two soft blue and violet glows, and a faint dot grid that fades toward the center so text stays easy to read. The message box is frosted glass over a soft glow, and a small pixel companion stands on its edge and looks busy while Claude works.
 
-Requires Claude Code 2.1.329 or later. The mod always switches the app to dark mode. The terminal does not draw this theme.
+Requires Claude Code 2.1.331 or later. The mod always switches the app to dark mode. The terminal does not draw this theme.
 
 ## Install
 
@@ -26,7 +26,7 @@ In the desktop app: click + next to the prompt box, choose Plugins, then Add mar
 - `/midnight-float on` turns it back on
 - `/midnight-float` switches between the two
 
-The choice is remembered across sessions.
+The choice is remembered across sessions. The scene lights up when the theme turns on and fades to dark when it turns off.
 
 ## Customize
 
@@ -39,9 +39,12 @@ Colors, text size, particle count, speed and opacity are all in `hooks/settings.
 | `speed` | Drift speed: 0.5 is half, 2 is double, 0 is still | 1 |
 | `particleOpacity` | Maximum opacity of the lights | 0.35 |
 | `glowOpacity`, `glowSeconds` | Strength and cycle length of the glows | 0.12, 20 |
-| `panelOpacity` | How solid the panels over the background are | 0.72 |
+| `footGlow` | Strength of the glow behind the message box | 0.3 |
+| `panelOpacity`, `panelBlur` | How solid and how frosted the message box and panels are; a lower blur is lighter on the GPU | 0.5, 18 |
+| `introSeconds`, `outroSeconds` | Length of the on and off animations, 0 for none | 1.8, 1 |
+| `BUDDY` | Show or move the pixel companion | shown |
 
-When the system asks for reduced motion, the background stays still.
+When the system asks for reduced motion, the background and the companion stay still.
 
 ## License
 
