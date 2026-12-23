@@ -1,32 +1,48 @@
 # Midnight Float
 
-Giao diện tối, tối giản cho tab Code của Claude Desktop: nền đen, khoảng 50 hạt sáng trôi lên rất chậm, hai quầng sáng xanh và tím, và lưới chấm nhạt dần về giữa để chữ dễ đọc.
+A minimal dark theme for the Code tab in Claude Desktop: a black background, about 50 small lights drifting slowly upward, two soft blue and violet glows, and a faint dot grid that fades toward the center so text stays easy to read.
 
-Cần Claude Code 2.1.329 trở lên. Mod luôn chuyển ứng dụng sang chế độ tối. Terminal không vẽ giao diện này.
+Requires Claude Code 2.1.329 or later. The mod always switches the app to dark mode. The terminal does not draw this theme.
 
-## Cài đặt
+## Install
 
-Trong một phiên terminal của Claude Code:
+At the prompt of a Claude Code terminal session:
 
 ```
 /plugin install midnight-float --marketplace letrucdev/midnight-float
 ```
 
-Hoặc từ shell:
+Or from a shell:
 
 ```
 claude plugin install midnight-float --marketplace letrucdev/midnight-float
 ```
 
-Trong ứng dụng desktop: bấm + cạnh ô nhập, chọn Plugins, Add marketplace với `letrucdev/midnight-float`, rồi Add plugin.
+In the desktop app: click + next to the prompt box, choose Plugins, then Add marketplace with `letrucdev/midnight-float`, then Add plugin.
 
-## Bật và tắt
+## Turn it on and off
 
-- `/midnight-float off` để tắt
-- `/midnight-float on` để bật lại
+- `/midnight-float off` turns the theme off
+- `/midnight-float on` turns it back on
+- `/midnight-float` switches between the two
 
-## Tùy chỉnh
+The choice is remembered across sessions.
 
-Màu, cỡ chữ, số hạt, tốc độ và độ mờ đều nằm trong `hooks/settings.ts`, có ghi chú từng dòng.
+## Customize
 
-Khi hệ thống bật "giảm chuyển động", nền đứng yên.
+Colors, text size, particle count, speed and opacity are all in `hooks/settings.ts`. The main ones:
+
+| Setting | What it changes | Default |
+| --- | --- | --- |
+| `COLORS` | Every color in the theme | see file |
+| `particles` | Number of lights | 50 |
+| `speed` | Drift speed: 0.5 is half, 2 is double, 0 is still | 1 |
+| `particleOpacity` | Maximum opacity of the lights | 0.35 |
+| `glowOpacity`, `glowSeconds` | Strength and cycle length of the glows | 0.12, 20 |
+| `panelOpacity` | How solid the panels over the background are | 0.72 |
+
+When the system asks for reduced motion, the background stays still.
+
+## License
+
+[MIT](LICENSE). `hooks/make-colors.js` and `hooks/make-colors.d.ts` are copied unchanged from Claude Code's plugin-authoring skill.
