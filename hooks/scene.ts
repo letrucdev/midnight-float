@@ -45,17 +45,11 @@ function particleLayers(): string {
     .join('')
 }
 
-function buildScene(isLeaving: boolean): string {
+function buildScene(): string {
   const half = Math.max(0, MOTION.glowSeconds) / 2
   const glow = clamp(MOTION.glowOpacity, 0, 1)
-  const seconds = Math.max(0, isLeaving ? MOTION.outroSeconds : MOTION.introSeconds)
-  // At rest the stage is lit and the ring unseen, as reduced motion shows them.
-  const change =
-    seconds === 0
-      ? ''
-      : isLeaving
-        ? `.stage{animation:leave ${seconds}s ease-in-out forwards}.ring{animation:gather ${seconds}s cubic-bezier(.45,0,.55,1)}`
-        : `.stage{animation:enter ${seconds}s ease-in-out}.ring{animation:ring ${(seconds * 1.5).toFixed(2)}s cubic-bezier(.22,1,.36,1)}`
+  // Unseen for a moment, so a shader can start before it. It shows alone where none plays.
+  const change = '.stage{animation:enter 1.2s ease-in-out 1.5s backwards}'
   const foot = clamp(MOTION.footGlow, 0, 1)
   const rise = MOTION.speed > 0 ? '.rise{animation:rise 90s linear infinite}' : ''
   const drift =
@@ -69,17 +63,13 @@ function buildScene(isLeaving: boolean): string {
 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMid slice">` +
-    // Layers of their own, so the change is moved and faded and not painted again.
-    `<style>.stage,.ring{will-change:opacity,transform}${rise}${drift}${change}` +
+    `<style>${rise}${drift}${change}` +
     '@keyframes enter{from{opacity:0}}' +
-    '@keyframes leave{to{opacity:0}}' +
-    '@keyframes gather{0%{opacity:0;transform:scale(1)}25%{opacity:.8}85%{opacity:.8}to{opacity:0;transform:scale(.02)}}' +
-    '@keyframes ring{from{opacity:.55;transform:scale(.05)}to{opacity:0;transform:scale(1)}}' +
     `@keyframes rise{to{transform:translateY(-${HEIGHT}px)}}` +
     '@keyframes blue{to{transform:translate(150px,90px)}}' +
     '@keyframes violet{to{transform:translate(-150px,-90px)}}' +
     '@keyframes foot{from{opacity:.7}to{opacity:1}}' +
-    '@media (prefers-reduced-motion:reduce){.rise,.blue,.violet,.foot,.stage,.ring{animation:none}}</style>' +
+    '@media (prefers-reduced-motion:reduce){.rise,.blue,.violet,.foot,.stage{animation:none}}</style>' +
     `<defs>${halo('a', COLORS.accent)}${halo('b', COLORS.accent2)}` +
     `<linearGradient id="h"><stop offset="0" stop-color="${COLORS.accent}"/><stop offset="1" stop-color="${COLORS.accent2}"/></linearGradient>` +
     `<radialGradient id="g"><stop offset="0" stop-color="#FFFFFF" stop-opacity="${foot}"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="${(foot * 0.35).toFixed(3)}"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>` +
@@ -93,10 +83,8 @@ function buildScene(isLeaving: boolean): string {
     '<circle class="violet" cx="1270" cy="760" r="560" fill="url(#b)"/>' +
     // Behind the message box, which sits at the foot of the window.
     '<g class="foot"><rect x="100" y="700" width="1400" height="460" fill="url(#h)" mask="url(#k)"/></g>' +
-    `${particleLayers()}</g>` +
-    '<g transform="translate(800 930)"><ellipse class="ring" rx="1100" ry="800" fill="none" stroke="url(#h)" stroke-width="3" opacity="0"/></g></svg>'
+    `${particleLayers()}</g></svg>`
   )
 }
 
-export const SCENE = buildScene(false)
-export const LEAVING_SCENE = buildScene(true)
+export const SCENE = buildScene()

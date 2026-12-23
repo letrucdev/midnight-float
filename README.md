@@ -30,21 +30,23 @@ The choice is remembered across sessions. Colors and scene fade in and out when 
 
 ## Customize
 
-Colors, text size, particle count, speed and opacity are all in `hooks/settings.ts`. The main ones:
+Colors, text size, particle count, speed and opacity are in `hooks/settings.ts`. The colors of the moving lights and glows are also set at the top of `hooks/lights.ts`, so change both. The main ones:
 
 | Setting | What it changes | Default |
 | --- | --- | --- |
-| `COLORS` | Every color in the theme | see file |
+| `COLORS` | The theme's colors | see file |
 | `particles` | Number of lights | 50 |
 | `speed` | Drift speed: 0.5 is half, 2 is double, 0 is still | 1 |
 | `particleOpacity` | Maximum opacity of the lights | 0.35 |
 | `glowOpacity`, `glowSeconds` | Strength and cycle length of the glows | 0.12, 20 |
 | `footGlow` | Strength of the glow behind the message box | 0.3 |
 | `panelOpacity`, `panelBlur` | How solid and how frosted the message box and panels are; a lower blur is lighter on the GPU | 0.5, 18 |
-| `introSeconds`, `outroSeconds` | Length of the on and off animations, 0 for none | 1.2, 1.2 |
+| `fadeSeconds` | How long the theme takes to fade in or out | 1.2 |
 | `BUDDY` | Show or move the pixel companion | shown |
 
 When the system asks for reduced motion, the background and the companion stay still.
+
+The background plays on the GPU. Where it cannot, a simpler picture shows instead, and it goes at once when you turn the theme off.
 
 ## License
 

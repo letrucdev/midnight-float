@@ -16,6 +16,7 @@ const backdrop = (plugin: string) =>
 test('the backdrop draws', async $ => {
   const ui = await $.ui.mount(backdrop(NAME))
   expect(await ui.find({ type: 'Svg' })).toBeDefined()
+  expect(await ui.find({ type: 'Shader' })).toBeDefined()
   await ui.unmount()
 })
 
@@ -60,6 +61,8 @@ test('colors move in steps, words keep their place, and a quick second press tur
   expect((await run('on'))?.text).toContain('is on')
   await settle()
   expect(looks.length).toBeGreaterThan(5)
+  // One scene and one glass throughout: a new one would load again, and flash.
+  for (const look of looks.filter(one => one.backdrop !== undefined)) expect(look.backdrop).toEqual(looks[0]?.backdrop)
   expect(looks.at(-1)?.colors?.inputs.dark?.['gray-900']).toBe('#000000')
   expect((await run(''))?.text).toContain('is off')
   await settle()
@@ -107,7 +110,7 @@ test('the companion shows only while the theme is on', async ($, on) => {
 
 test('the app accepts the colors at every step of the change', async () => {
   for (let i = 0; i <= 20; i++) {
-    const refused = checkColors(lookAt(i / 20, NAME).colors).filter(line => line.startsWith("Desktop won't paint"))
+    const refused = checkColors(lookAt(i / 20).colors).filter(line => line.startsWith("Desktop won't paint"))
     expect(refused).toEqual([])
   }
 })

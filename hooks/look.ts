@@ -73,7 +73,7 @@ export const PLAIN: ThemeSetArgs = {
 }
 
 /** The look on its way from the app's own colors, at 0, to this theme's, at 1. */
-export function lookAt(level: number, scene: string): ThemeSetArgs {
+export function lookAt(level: number): ThemeSetArgs {
   const inputs: Record<string, Hex> = {}
   for (const [name, color] of Object.entries(ours)) {
     // A fill and the words on it change together, halfway: between white words and
@@ -87,13 +87,10 @@ export function lookAt(level: number, scene: string): ThemeSetArgs {
     colors: { ...theme, inputs: { dark: inputs } },
     overrideColorScheme: 'dark',
     // Frosted glass, so the glow at the foot shows softly through the message box.
+    // The same at every level, so a change of colors never touches the scene.
     backdrop: {
-      scene,
-      glass: {
-        blur: MOTION.panelBlur,
-        tint: from(850, COLORS.glass),
-        opacity: 1 - (1 - MOTION.panelOpacity) * level,
-      },
+      scene: 'midnight-float',
+      glass: { blur: MOTION.panelBlur, tint: COLORS.glass, opacity: MOTION.panelOpacity },
     },
     style: {
       ...TEXT,

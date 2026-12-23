@@ -1,13 +1,14 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 import { lookAt, PLAIN, unpainted } from './look'
-import { LEAVING_SCENE, SCENE } from './scene'
+import { SCENE } from './scene'
 import { BUDDY, MOTION } from './settings'
 
 const NAME = 'midnight-float'
-const LEAVING = 'midnight-float-leaving'
-// Colors change in small steps, this far apart.
-const STEP_MS = 70
+// Colors change in small steps, this far apart. The scene fades by itself.
+const STEP_MS = 150
+// The scene stays this much longer than its fade, so it is fully dark when it goes.
+const DARK_MS = 500
 
 const ease = (x: number) => x * x * (3 - 2 * x)
 
@@ -22,16 +23,16 @@ let run = 0
 async function change($: EngineInterface, isTurningOn: boolean) {
   pending?.cancel()
   const mine = ++run
-  const seconds = isTurningOn ? MOTION.introSeconds : MOTION.outroSeconds
-  const steps = Math.max(1, Math.round((seconds * 1000) / STEP_MS))
-  const scene = isTurningOn ? NAME : LEAVING
+  const steps = Math.max(1, Math.round((MOTION.fadeSeconds * 1000) / STEP_MS))
 
   const step = async () => {
     if (mine !== run) return
     progress = Math.min(1, Math.max(0, progress + (isTurningOn ? 1 : -1) / steps))
     const isDone = progress === (isTurningOn ? 1 : 0)
-    await $.theme.set(isDone && !isTurningOn ? PLAIN : lookAt(ease(progress), scene))
-    if (!isDone && mine === run) pending = $.clock.after(STEP_MS, () => void step())
+    await $.theme.set(lookAt(ease(progress)))
+    if (mine !== run) return
+    if (!isDone) pending = $.clock.after(STEP_MS, () => void step())
+    else if (!isTurningOn) pending = $.clock.after(DARK_MS, () => void $.theme.set(PLAIN))
   }
   await step()
 }
@@ -44,7 +45,7 @@ export const register: Register = on => {
     if ((await $.store.get('isOff')) !== true) {
       isOn = true
       progress = 1
-      await $.theme.set(lookAt(1, NAME))
+      await $.theme.set(lookAt(1))
       $.ui.invalidate('ui.render')
     }
 
@@ -68,9 +69,29 @@ export const register: Register = on => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') return next(e)
     if (e.props.plugin !== NAME) return next(e)
     const { Svg } = $.ui.resolve(e)
-    const source = e.props.scene === LEAVING ? LEAVING_SCENE : SCENE
+    const still = <Svg source={SCENE} alt="Small lights drifting slowly over a black background" isInteractive />
+    if (e.surface !== 'desktop') return still
+    const { Shader } = $.ui.resolve(e)
+    const rate = Math.min(10, 1 / Math.max(0.1, MOTION.fadeSeconds))
 
-    return <Svg source={source} alt="Small lights drifting slowly over a black background" isInteractive />
+    // Only the numbers change when the theme is switched, so the scene plays on.
+    return (
+      <Shader
+        module="./lights.ts"
+        values={{
+          rate: isOn ? rate : -rate,
+          count: MOTION.particles,
+          speed: MOTION.speed,
+          shine: MOTION.particleOpacity,
+          glow: MOTION.glowOpacity,
+          sway: MOTION.glowSeconds > 0 ? 1 / MOTION.glowSeconds : 0,
+          grid: MOTION.dotOpacity,
+          foot: MOTION.footGlow,
+        }}
+      >
+        {still}
+      </Shader>
+    )
   })
 
   // Desktop only: a cell of no width takes no room, and the companion floats
