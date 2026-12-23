@@ -1,0 +1,80 @@
+import { COLORS, MOTION } from './settings'
+
+const WIDTH = 1600
+const HEIGHT = 1000
+const LAYERS = 10
+
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value))
+
+// Cùng một dãy số mỗi lần, để các hạt không nhảy chỗ khi mod nạp lại.
+function randomFrom(seed: number) {
+  let state = seed
+
+  return () => {
+    state = (state * 16807) % 2147483647
+
+    return state / 2147483647
+  }
+}
+
+// Hạt chia thành vài lớp, mỗi lớp là một chuyển động duy nhất. Mỗi hạt có một bản
+// sao thấp hơn đúng một chiều cao, nên vòng lặp nối liền không thấy điểm giật.
+function particleLayers(): string {
+  const random = randomFrom(20261)
+  const tints = ['#FFFFFF', COLORS.accent, COLORS.accent2]
+  const count = Math.round(clamp(MOTION.particles, 0, 200))
+  const layers: string[] = Array.from({ length: LAYERS }, () => '')
+
+  for (let i = 0; i < count; i++) {
+    const x = Math.round(random() * WIDTH)
+    const y = Math.round(random() * HEIGHT)
+    const r = (1.1 + random() * 1.6).toFixed(1)
+    const opacity = (clamp(MOTION.particleOpacity, 0, 1) * (0.35 + random() * 0.65)).toFixed(3)
+    const look = `r="${r}" fill="${tints[i % 3]}" fill-opacity="${opacity}"`
+    layers[i % LAYERS] +=
+      `<circle cx="${x}" cy="${y}" ${look}/><circle cx="${x}" cy="${y + HEIGHT}" ${look}/>`
+  }
+
+  return layers
+    .map((dots, i) => {
+      if (dots === '') return ''
+      const seconds = MOTION.speed > 0 ? ((90 + i * 9) / MOTION.speed).toFixed(1) : '0'
+
+      return `<g class="rise" style="animation-duration:${seconds}s">${dots}</g>`
+    })
+    .join('')
+}
+
+function buildScene(): string {
+  const half = Math.max(0, MOTION.glowSeconds) / 2
+  const glow = clamp(MOTION.glowOpacity, 0, 1)
+  const rise = MOTION.speed > 0 ? '.rise{animation:rise 90s linear infinite}' : ''
+  const drift =
+    half > 0
+      ? `.blue{animation:blue ${half}s ease-in-out infinite alternate}.violet{animation:violet ${half}s ease-in-out infinite alternate}`
+      : ''
+  const halo = (id: string, color: string) =>
+    `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${glow}"/>` +
+    `<stop offset="0.5" stop-color="${color}" stop-opacity="${(glow * 0.35).toFixed(3)}"/>` +
+    `<stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="xMidYMid slice">` +
+    `<style>${rise}${drift}` +
+    `@keyframes rise{to{transform:translateY(-${HEIGHT}px)}}` +
+    '@keyframes blue{to{transform:translate(150px,90px)}}' +
+    '@keyframes violet{to{transform:translate(-150px,-90px)}}' +
+    '@media (prefers-reduced-motion:reduce){.rise,.blue,.violet{animation:none}}</style>' +
+    `<defs>${halo('a', COLORS.accent)}${halo('b', COLORS.accent2)}` +
+    '<pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1" fill="#FFFFFF"/></pattern>' +
+    '<radialGradient id="f" gradientUnits="userSpaceOnUse" cx="800" cy="500" r="950"><stop offset="0.3" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="1"/></radialGradient>' +
+    `<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${WIDTH}" height="${HEIGHT}"><rect width="${WIDTH}" height="${HEIGHT}" fill="url(#f)"/></mask></defs>` +
+    `<rect width="${WIDTH}" height="${HEIGHT}" fill="${COLORS.page}"/>` +
+    `<rect width="${WIDTH}" height="${HEIGHT}" fill="url(#p)" mask="url(#m)" opacity="${clamp(MOTION.dotOpacity, 0, 1)}"/>` +
+    '<circle class="blue" cx="330" cy="260" r="560" fill="url(#a)"/>' +
+    '<circle class="violet" cx="1270" cy="760" r="560" fill="url(#b)"/>' +
+    `${particleLayers()}</svg>`
+  )
+}
+
+export const SCENE = buildScene()

@@ -1,0 +1,5 @@
+{
+  "name": "midnight-float",
+  "owner": { "name": "letrucdev" },
+  "plugins": [{ "name": "midnight-float", "source": "./" }]
+}
